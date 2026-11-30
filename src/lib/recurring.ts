@@ -59,9 +59,23 @@ export function scheduleLabel(r: Pick<RecurringRule, "frequency" | "weekday" | "
   return `Monthly on the ${d}${suffix}`;
 }
 
-/** Creates one task from a rule for `date`. Returns the new task id. */
+/**
+ * Creates one task from a rule for `date`. Returns the new task id.
+ * The rule is "claimed" for the date first (last_created_on set atomically), so two
+ * schedulers firing on the same day (Supabase pg_cron + Vercel Cron) can't create duplicates.
+ */
 export async function createFromRule(r: RecurringRule, date: string): Promise<string | null> {
   const db = createAdminClient();
+  const previous = r.last_created_on;
+  let claim = db.from("recurring_tasks").update({ last_created_on: date }).eq("id", r.id);
+  claim = previous === null ? claim.is("last_created_on", null) : claim.eq("last_created_on", previous);
+  const { data: claimed, error: claimError } = await claim.select("id");
+  if (claimError) {
+    console.error(`[pexeta-ops] recurring rule "${r.title}" claim failed:`, claimError.message);
+    return null;
+  }
+  if (!claimed || claimed.length === 0) return null; // another run already created today's task
+
   const { data, error } = await db
     .from("tasks")
     .insert({
@@ -81,12 +95,18 @@ export async function createFromRule(r: RecurringRule, date: string): Promise<st
     .single();
   if (error || !data) {
     console.error(`[pexeta-ops] recurring task "${r.title}" failed:`, error?.message);
+    // Release the claim so the next run (or "Run now") can retry today.
+    await db.from("recurring_tasks").update({ last_created_on: previous }).eq("id", r.id).eq("last_created_on", date);
     return null;
   }
   await db.from("task_activity").insert({ task_id: data.id, actor_id: r.created_by, event: "created", detail: `Recurring: ${scheduleLabel(r)}` });
-  await db.from("recurring_tasks").update({ last_created_on: date }).eq("id", r.id);
-  await notifyTaskEvent(data.id, "created", { actorId: r.created_by });
-  await syncTaskCalendar(data.id);
+  try {
+    await notifyTaskEvent(data.id, "created", { actorId: r.created_by });
+    await syncTaskCalendar(data.id);
+  } catch (err) {
+    // A failed email/chat/calendar call must not stop the remaining rules from running.
+    console.error(`[pexeta-ops] recurring task "${r.title}" notify/calendar failed:`, err);
+  }
   return data.id;
 }
 
@@ -98,7 +118,11 @@ export async function runRecurring(): Promise<{ date: string; created: number; r
   let created = 0;
   for (const r of rules) {
     if (r.last_created_on === today || !runsOn(r, today)) continue;
-    if (await createFromRule(r, today)) created++;
+    try {
+      if (await createFromRule(r, today)) created++;
+    } catch (err) {
+      console.error(`[pexeta-ops] recurring rule "${r.title}" failed:`, err);
+    }
   }
   return { date: today, created, rules: rules.length };
 }
