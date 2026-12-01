@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Clock, Hourglass, ListTodo, Octagon } from "lucide-react";
 import { canAssign, getMember, isManager } from "@/lib/auth";
 import { getLookups, getRecentActivity, getSettings, getTasks } from "@/lib/data";
-import { activityText, PRIORITY_RANK, formatDateTime, isAckLate, isOpen, isOverdue, msAgo, todayIST } from "@/lib/tasks";
+import { activityText, PRIORITY_RANK, formatDateTime, isAckLate, isOpen, isOverdue, msAgo, needsAck, todayIST } from "@/lib/tasks";
 import { Avatar, Empty, PageHeader, TaskLine } from "@/components/ui";
 import type { Task } from "@/lib/types";
 
@@ -25,6 +25,7 @@ export default async function DashboardPage() {
   const overdue = open.filter((t) => isOverdue(t, settings));
   const blocked = tasks.filter((t) => t.status === "blocked");
   const ackLate = tasks.filter((t) => isAckLate(t, settings));
+  const notAcked = tasks.filter(needsAck);
   const awaiting = tasks.filter((t) => t.status === "completed");
   const closedWeek = tasks.filter((t) => t.status === "closed" && t.closed_at && new Date(t.closed_at).getTime() > weekAgo);
 
@@ -32,7 +33,14 @@ export default async function DashboardPage() {
     { label: "Open", value: open.length, icon: ListTodo, tone: "text-brand", href: "/tasks?status=open" },
     { label: "Overdue", value: overdue.length, icon: AlertTriangle, tone: "text-red-600", href: "/tasks?flag=overdue" },
     { label: "Blocked", value: blocked.length, icon: Octagon, tone: "text-red-600", href: "/tasks?status=blocked" },
-    { label: "Not acknowledged", value: ackLate.length, icon: Clock, tone: "text-orange-600", href: "/tasks?flag=unacknowledged" },
+    {
+      label: "Not acknowledged",
+      value: notAcked.length,
+      icon: Clock,
+      tone: "text-orange-600",
+      href: "/tasks?flag=unacknowledged",
+      note: ackLate.length ? `${ackLate.length} past ${settings.ack_window_hours}h` : notAcked.length ? `none past ${settings.ack_window_hours}h` : "",
+    },
     { label: "Awaiting closure", value: awaiting.length, icon: Hourglass, tone: "text-amber-dark", href: "/tasks?status=completed" },
     { label: "Closed this week", value: closedWeek.length, icon: CheckCircle2, tone: "text-emerald-600", href: "/tasks?status=closed" },
   ];
@@ -74,13 +82,14 @@ export default async function DashboardPage() {
       />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {metrics.map(({ label, value, icon: Icon, tone, href }) => (
+        {metrics.map(({ label, value, icon: Icon, tone, href, note }: { label: string; value: number; icon: typeof Clock; tone: string; href: string; note?: string }) => (
           <Link key={label} href={href} className="card p-4 transition-shadow hover:shadow-md">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted">{label}</span>
               <Icon size={16} className={tone} />
             </div>
             <div className={`tabular mt-2 text-3xl font-bold ${value > 0 && tone.includes("red") ? "text-red-600" : "text-navy"}`}>{value}</div>
+            {note && <div className={`mt-0.5 text-xs ${note.startsWith("none") ? "text-muted" : "font-semibold text-orange-600"}`}>{note}</div>}
           </Link>
         ))}
       </div>

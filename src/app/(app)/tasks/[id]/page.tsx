@@ -136,6 +136,18 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
             <Link href={`/meetings?task=${task.id}`} className="btn btn-outline mt-4 w-full">Schedule a call or reminder</Link>
           </section>
           <TaskLinks taskId={task.id} links={links} meId={me.id} manager={isManager(me.role)} />
+          {!isOwner && needsAck(task) && (
+            <section className={`card p-5 ${isAckLate(task, settings) ? "border-orange-300 bg-orange-50" : ""}`}>
+              <h2 className="eyebrow">Waiting for acknowledgement</h2>
+              <p className="mt-2 text-sm text-ink">
+                Only the owner, {lookups.memberName[task.assignee_id] ?? "the assignee"}, can acknowledge this task. The Acknowledge button appears on their screen.
+              </p>
+              <p className={`mt-1 text-xs ${isAckLate(task, settings) ? "font-semibold text-orange-700" : "text-muted"}`}>
+                Assigned {formatDateTime(task.assigned_at)}
+                {isAckLate(task, settings) ? ` · past the ${settings.ack_window_hours}-hour window` : ` · due within ${settings.ack_window_hours} hours`}
+              </p>
+            </section>
+          )}
           {isOwner && (
             <section className="card space-y-4 p-5">
               <h2 className="eyebrow">Your actions</h2>

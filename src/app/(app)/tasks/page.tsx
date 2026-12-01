@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { canAssign, getMember } from "@/lib/auth";
 import { getLookups, getSettings, getTasks } from "@/lib/data";
-import { OPEN_STATUSES, PRIORITY_LABEL, STATUS_LABEL, isAckLate, isOverdue, taskRef } from "@/lib/tasks";
+import { OPEN_STATUSES, PRIORITY_LABEL, STATUS_LABEL, isOverdue, needsAck, taskRef } from "@/lib/tasks";
 import { Avatar, DueText, Empty, PageHeader, PriorityTag, StatusBadge } from "@/components/ui";
 import type { Priority, Status } from "@/lib/types";
 
@@ -26,7 +26,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     if (sp.from && t.due_date < sp.from) return false;
     if (sp.to && t.due_date > sp.to) return false;
     if (sp.flag === "overdue" && !isOverdue(t, settings)) return false;
-    if (sp.flag === "unacknowledged" && !isAckLate(t, settings)) return false;
+    if (sp.flag === "unacknowledged" && !needsAck(t)) return false;
     return true;
   });
   const filtered = Object.values(sp).some(Boolean);
