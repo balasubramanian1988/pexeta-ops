@@ -33,7 +33,8 @@ export async function loadCtx(): Promise<Ctx> {
     clientName: Object.fromEntries(c.map((x) => [x.id, x.name])),
     marketName: Object.fromEntries(m.map((x) => [x.id, x.name])),
     settings: (settings.data ?? { overdue_grace_days: 1, ack_window_hours: 24, closure_roles: ["vp"], status_notes: {} }) as Settings,
-    vps: active.filter((x) => x.role === "vp"),
+    // Whoever oversees the team: the VP, or the admins when no VP is active.
+    vps: active.some((x) => x.role === "vp") ? active.filter((x) => x.role === "vp") : active.filter((x) => x.role === "admin"),
     managers: active.filter((x) => x.role === "vp" || x.role === "admin"),
   };
 }

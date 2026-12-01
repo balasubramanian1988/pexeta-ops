@@ -105,14 +105,20 @@ export function NotifySettingsForm({ settings }: { settings: Settings }) {
   );
 }
 
-export function ClientContactForm({ client }: { client: Client }) {
+export function ClientContactForm({ client, team }: { client: Client; team: { id: string; full_name: string }[] }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(saveClientContacts, { ok: false });
   return (
-    <form action={action} className="grid gap-2 py-3 sm:grid-cols-[10rem_minmax(0,1fr)_12rem_auto] sm:items-center">
+    <form action={action} className="grid gap-2 py-3 sm:grid-cols-[10rem_minmax(0,1fr)_10rem_11rem_auto] sm:items-center">
       <input type="hidden" name="client_id" value={client.id} />
       <span className="text-sm font-medium text-ink">{client.name}</span>
       <input name="recipients" defaultValue={(client.contact_emails ?? []).join(", ")} placeholder="Seller emails, comma separated" className="field" />
       <input name="contact_name" defaultValue={client.contact_name ?? ""} placeholder="Greeting name" className="field" />
+      <select name="account_manager_id" defaultValue={client.account_manager_id ?? ""} className="field" aria-label="Account manager">
+        <option value="">Account manager…</option>
+        {team.map((m) => (
+          <option key={m.id} value={m.id}>{m.full_name}</option>
+        ))}
+      </select>
       <div className="flex items-center gap-2">
         <button className="btn btn-outline" disabled={pending}>{pending ? "…" : "Save"}</button>
         <Msg state={state} okText="Saved." />

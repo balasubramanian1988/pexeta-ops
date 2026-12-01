@@ -71,7 +71,7 @@ export async function runSlaReminders() {
         title: `${count} task${count > 1 ? "s" : ""} need${count > 1 ? "" : "s"} attention`,
         preheader: items.map((i) => HEAD[i.kind]).join(", "),
         body: `<p style="margin:0">Hi ${esc(owner.full_name.split(" ")[0])}, here's what needs your attention in Pexeta Ops.${
-          escalate ? " The VP is copied on overdue and unacknowledged items." : ""
+          escalate ? " Your manager is copied on overdue and unacknowledged items." : ""
         }</p>${sections}<p style="margin:20px 0 0">${button(`${APP_URL}/my-work`, "Open My work")}</p>`,
       }),
     });

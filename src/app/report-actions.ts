@@ -56,7 +56,9 @@ export async function saveWeeklyReport(_prev: ActionResult, fd: FormData): Promi
       signature: me.full_name,
     });
     if (!out.included.length && !summary) return { ok: false, error: "The report is empty. Keep at least one task or add a note." };
-    const cc = [...new Set([me.email, ...ctx.vps.map((v) => v.email)])];
+    // Copy the sender, the brand's account manager and whoever oversees the team.
+    const am = (client as Client | null)?.account_manager_id ? ctx.byId[(client as Client).account_manager_id as string] : undefined;
+    const cc = [...new Set([me.email, ...(am?.active ? [am.email] : []), ...ctx.vps.map((v) => v.email)])];
     const ok = await sendEmail({ to: emails, cc, replyTo: me.email, subject: out.subject, html: out.html });
     if (!ok) return { ok: false, error: "The email couldn't be sent. Check the email settings (RESEND_API_KEY) and try again." };
     await db.from("weekly_reports").update({ status: "sent", sent_at: now, sent_by: me.id, sent_to: emails }).eq("id", id);
@@ -129,7 +131,11 @@ export async function saveClientContacts(_prev: ActionResult, fd: FormData): Pro
   if (bad.length) return { ok: false, error: `Check: ${bad.join(", ")}` };
   const { error } = await createAdminClient()
     .from("clients")
-    .update({ contact_emails: list, contact_name: String(fd.get("contact_name") ?? "").trim() })
+    .update({
+      contact_emails: list,
+      contact_name: String(fd.get("contact_name") ?? "").trim(),
+      account_manager_id: String(fd.get("account_manager_id") ?? "") || null,
+    })
     .eq("id", String(fd.get("client_id")));
   if (error) return { ok: false, error: error.message };
   revalidatePath("/settings");

@@ -123,10 +123,10 @@ export default async function SettingsPage() {
 
         <section className="card p-5">
           <h2 className="text-base font-bold text-navy">Seller contacts for weekly reports</h2>
-          <p className="mt-1 text-xs text-muted">Where each account&apos;s weekly update is sent. You can also change this on the report itself before sending.</p>
+          <p className="mt-1 text-xs text-muted">Where each account&apos;s weekly update is sent, and the account manager copied on it. You can also change the emails on the report itself before sending.</p>
           <div className="mt-2 divide-y divide-line">
             {lookups.clients.filter((c) => c.active).length === 0 && <p className="py-3 text-sm text-muted">Add client accounts first.</p>}
-            {lookups.clients.filter((c) => c.active).map((c) => <ClientContactForm key={c.id} client={c} />)}
+            {lookups.clients.filter((c) => c.active).map((c) => <ClientContactForm key={c.id} client={c} team={lookups.team.filter((m) => m.active)} />)}
           </div>
         </section>
 

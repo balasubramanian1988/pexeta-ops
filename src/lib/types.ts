@@ -3,7 +3,7 @@ export type Priority = "low" | "medium" | "high" | "urgent";
 export type Status = "assigned" | "acknowledged" | "in_progress" | "blocked" | "completed" | "closed" | "reopened";
 
 export type Member = { id: string; email: string; full_name: string; role: Role; active: boolean };
-export type Client = { id: string; name: string; active: boolean; contact_emails?: string[]; contact_name?: string };
+export type Client = { id: string; name: string; active: boolean; contact_emails?: string[]; contact_name?: string; account_manager_id?: string | null };
 export type Marketplace = { id: string; name: string; active: boolean; sort_order: number };
 export type Settings = {
   overdue_grace_days: number;
